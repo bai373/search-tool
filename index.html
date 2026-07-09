@@ -275,7 +275,7 @@
   <div class="subtitle">一键多平台图片灵感搜索</div>
 
   <div class="input-wrapper">
-    <input type="text" id="keyword" placeholder="输入关键词，例如：风景 / 插画">
+    <input type="text" id="keyword" placeholder="输入关键词,例如:风景 / 插画">
     <button class="btn-translate" onclick="translateKeyword()">中译英</button>
   </div>
 
@@ -328,20 +328,20 @@ const engines = {
   zhiwutuku:"植物图库"
 };
 const engineUrl = {
-  google:"https://www.google.com/search?tbm=isch&q=（关键词）",
-  pinterest:"https://www.pinterest.com/search/pins/?q=（关键词）",
-  xiaohongshu:"https://www.xiaohongshu.com/search_result?keyword=（关键词）",
-  bing:"https://www.bing.com/images/search?q=（关键词）",
-  baidu:"https://image.baidu.com/search/index?tn=baiduimage&word=（关键词）",
-  sogou:"https://pic.sogou.com/pics?query=（关键词）",
-  huaban:"https://huaban.com/search?q=（关键词）",
-  quark:"https://quark.sm.cn/s?q=（关键词）",
-  zcool:"https://www.zcool.com.cn/search/content?word=（关键词）",
-  pixabay:"https://pixabay.com/zh/images/search/（关键词）/",
-  so360:"https://image.so.com/i?q=（关键词）",
-  unsplash:"https://unsplash.com/s/photos/（关键词）",
-  pexels:"https://www.pexels.com/zh-cn/search/（关键词）/",
-  zhiwutuku:"https://tu.lfhj.com.cn/index.php?mod=search#id=1&keyword=（关键词）"
+  google:"https://www.google.com/search?tbm=isch&q=(关键词)",
+  pinterest:"https://www.pinterest.com/search/pins/?q=(关键词)",
+  xiaohongshu:"https://www.xiaohongshu.com/search_result?keyword=(关键词)",
+  bing:"https://www.bing.com/images/search?q=(关键词)",
+  baidu:"https://image.baidu.com/search/index?tn=baiduimage&word=(关键词)",
+  sogou:"https://pic.sogou.com/pics?query=(关键词)",
+  huaban:"https://huaban.com/search?q=(关键词)",
+  quark:"https://quark.sm.cn/s?q=(关键词)",
+  zcool:"https://www.zcool.com.cn/search/content?word=(关键词)",
+  pixabay:"https://pixabay.com/zh/images/search/(关键词)/",
+  so360:"https://image.so.com/i?q=(关键词)",
+  unsplash:"https://unsplash.com/s/photos/(关键词)",
+  pexels:"https://www.pexels.com/zh-cn/search/(关键词)/",
+  zhiwutuku:"https://tu.lfhj.com.cn/index.php?mod=search#id=1&keyword=(关键词)"
 };
 
 function saveChecked(a){localStorage.setItem("s",JSON.stringify(a))}
@@ -370,7 +370,7 @@ async function translateKeyword(){
   if(!v){alert("请输入内容");return}
   let b=document.querySelector(".btn-translate");
   let t=b.innerText;
-  b.innerText="翻译中…";b.disabled=1;
+  b.innerText="翻译中...";b.disabled=1;
   try{
     let res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(v)}&langpair=zh|en`);
     let data = await res.json();
@@ -405,29 +405,47 @@ function clearHistory(){localStorage.removeItem("h");renderHistory()}
 
 function buildUrl(k){
   let w=document.getElementById("keyword").value.trim();
-  return w?engineUrl[k].replace("（关键词）",encodeURIComponent(w)):"";
+  return w?engineUrl[k].replace("(关键词)",encodeURIComponent(w)):"";
 }
+
 function search(){
   let u=buildUrl(document.getElementById("engine").value);
   if(u){
     saveHistory(document.getElementById("keyword").value);
     document.getElementById("result").value=u;
-    window.open(u,'_blank');
+    // 直接在点击事件的同步流程里调用 window.open,避免被浏览器判定为非用户触发的弹窗
+    window.open(u,'_blank','noopener,noreferrer');
   }
 }
+
+// 修复点:原来用 setTimeout 错开打开多个窗口,导致 Chrome/Edge/Firefox 等桌面浏览器
+// 把这些 window.open 判定为"非用户直接触发"的弹窗而全部拦截(移动端判断没这么严格,
+// 所以之前手机上看起来是正常的)。
+// 这里去掉 setTimeout,让所有 window.open 都在点击事件的同一个执行栈里同步调用,
+// 浏览器才会认定它们都来自用户操作,从而正常放行。
 function searchAll(){
   let w=document.getElementById("keyword").value.trim();
   if(!w){alert("请输入关键词");return}
   let c=getChecked();
   if(c.length===0){alert("请勾选网站");return}
   saveHistory(w);
-  c.forEach((e,i)=>{
-    setTimeout(()=>{
-      let u=buildUrl(e);
-      if(u) window.open(u,'_blank');
-    },i*200);
-  })
+
+  let blockedCount=0;
+  c.forEach(e=>{
+    let u=buildUrl(e);
+    if(u){
+      let win=window.open(u,'_blank','noopener,noreferrer');
+      if(!win){
+        blockedCount++;
+      }
+    }
+  });
+
+  if(blockedCount>0){
+    alert(`有 ${blockedCount} 个网站被浏览器拦截了。\n请点击地址栏右侧的弹窗拦截图标,选择"始终允许",然后重新点击一次"多站点搜索"。`);
+  }
 }
+
 function copyLink(){
   let u=buildUrl(document.getElementById("engine").value);
   if(u){
